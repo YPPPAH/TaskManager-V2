@@ -171,11 +171,12 @@
         </div>
       </div>
 
-      <form class="quick-add" id="quickAddForm" autocomplete="off">
+      <!-- Quick-add is parked for now (remove the two `hidden` attributes to bring it back; the syntax still works) -->
+      <form class="quick-add" id="quickAddForm" autocomplete="off" hidden>
         <input id="quickAddInput" type="text" maxlength="300" placeholder="Add a task…  e.g. Pay rent #Home !high @tomorrow every month" aria-label="Quick add task">
         <button class="btn btn-primary" type="submit">Add</button>
       </form>
-      <p class="hint quick-hint">Tip: type <code>#Category</code>, <code>!low</code> / <code>!high</code> / <code>!urgent</code>, <code>@today</code>, <code>@tomorrow</code>, <code>@fri</code> or <code>@2026-12-31</code>, and <code>every day</code>, <code>every 2 weeks</code> or <code>every mon, thu</code> to fill in details as you add.</p>
+      <p class="hint quick-hint" hidden>Tip: type <code>#Category</code>, <code>!low</code> / <code>!high</code> / <code>!urgent</code>, <code>@today</code>, <code>@tomorrow</code>, <code>@fri</code> or <code>@2026-12-31</code>, and <code>every day</code>, <code>every 2 weeks</code> or <code>every mon, thu</code> to fill in details as you add.</p>
 
       <ul class="task-list" id="taskList"></ul>
       <div class="empty" id="emptyState" hidden></div>
@@ -440,7 +441,7 @@
       <h3 class="dialog-subhead">Keyboard</h3>
       <dl class="shortcuts">
         <dt><kbd>N</kbd></dt><dd>New task</dd>
-        <dt><kbd>A</kbd></dt><dd>Jump to quick add</dd>
+        <dt><kbd>A</kbd></dt><dd>New task (same as <kbd>N</kbd>)</dd>
         <dt><kbd>/</kbd></dt><dd>Search</dd>
         <dt><kbd>Esc</kbd></dt><dd>Clear search / close</dd>
         <dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>Save the task you're editing</dd>

@@ -9,7 +9,8 @@
   // ---------- Constants ----------
 
   const STORAGE_KEY = 'taskmanager-v2';
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;              // 3: calendar became the default Tasks layout
+  const COMPLETED_KEEP_DAYS = 30;        // completed tasks are deleted this long after completion
   const UNDO_MS = 6000;
   const ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 
@@ -56,7 +57,7 @@
     showCompleted: false,     // include completed tasks in All / Today / Upcoming
     showUncategorized: true,  // toggle for tasks without a category
     mode: 'tasks',            // 'tasks' | 'schedule'
-    layout: 'list',           // Tasks: 'list' or 'calendar'
+    layout: 'calendar',       // Tasks: 'calendar' (the main view) or 'list'
     calendarRange: 'month',   // calendar layout: 'month' or 'week'
     dayEnd: '21:00',          // when the end-of-day review asks about today's planned tasks
     remindMinutes: 10,        // schedule reminders fire this many minutes before a block starts / ends
@@ -109,6 +110,7 @@
     scheduleDate: todayStr(), // the day shown in the schedule view
     calendarDate: todayStr(), // the month / week shown in the calendar layout
     planDate: null,           // the day the "Work on a task" dialog adds to
+    purged: false,            // old completed tasks are purged once per day (see render)
     fired: loadFired(),       // reminder keys already delivered today
   };
 
@@ -250,7 +252,19 @@
       }
     }
     if (raw.settings && typeof raw.settings === 'object') out.settings = normalizeSettings(raw.settings);
+    if (!(Number(raw.version) >= 3)) out.settings.layout = 'calendar'; // v3: the calendar became the main Tasks view
     return out;
+  }
+
+  /** Delete tasks completed more than COMPLETED_KEEP_DAYS ago (and anything pointing at them). Returns true when something went. */
+  function purgeOldCompleted() {
+    const cutoff = Date.now() - COMPLETED_KEEP_DAYS * 86400000;
+    const gone = new Set(data.tasks.filter(t => t.completed && Date.parse(t.completedAt || t.updatedAt) < cutoff).map(t => t.id));
+    if (!gone.size) return false;
+    data.tasks = data.tasks.filter(t => !gone.has(t.id));
+    data.plans = data.plans.filter(p => !gone.has(p.taskId));
+    data.blocks.forEach(b => { if (b.taskId && gone.has(b.taskId)) b.taskId = null; });
+    return true;
   }
 
   /** A day plan: "work on task X on day Y" (no time), reviewed at the end of that day. */
@@ -623,9 +637,11 @@
 
   function render() {
     const today = todayStr();
-    if (today !== ui.today) {
+    if (today !== ui.today || !ui.purged) {
       if (ui.scheduleDate === ui.today) ui.scheduleDate = today;
       ui.today = today;
+      ui.purged = true;
+      if (purgeOldCompleted()) save();
     }
     const counts = computeCounts();
     renderTopbar(counts);
@@ -715,7 +731,6 @@
       { view: 'all',       label: 'Active',    value: counts.active },
       { view: 'today',     label: 'Due today', value: counts.today,   cls: counts.today ? 'warn' : '' },
       { view: 'overdue',   label: 'Overdue',   value: counts.overdue, cls: counts.overdue ? 'alert' : '' },
-      { view: 'completed', label: 'Completed', value: counts.completed },
     ];
     el.stats.innerHTML = tiles.map(t => `
       <button type="button" class="stat ${t.cls || ''} ${data.settings.view === t.view ? 'active' : ''}" data-view="${t.view}" title="Show ${VIEWS[t.view].label.toLowerCase()}">
@@ -769,9 +784,7 @@
 
   function renderCalendar() {
     const range = data.settings.calendarRange;
-    const a = parseDateStr(ui.calendarDate);
-    const today = parseDateStr(ui.today);
-    let start, end, label, isCurrent;
+    let start, end, label, isCurrent, from = null, to = null;
     if (range === 'week') {
       start = startOfWeek(ui.calendarDate);
       end = addDays(start, 6);
@@ -781,12 +794,14 @@
         : `${s.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${e.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
       isCurrent = start === startOfWeek(ui.today);
     } else {
-      const first = toDateStr(new Date(a.getFullYear(), a.getMonth(), 1));
-      const last = toDateStr(new Date(a.getFullYear(), a.getMonth() + 1, 0));
-      start = startOfWeek(first);
-      end = addDays(startOfWeek(last), 6);
-      label = a.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-      isCurrent = a.getMonth() === today.getMonth() && a.getFullYear() === today.getFullYear();
+      // 31 days centred on the anchor (today ± 15), padded to whole weeks
+      from = addDays(ui.calendarDate, -15);
+      to = addDays(ui.calendarDate, 15);
+      start = startOfWeek(from);
+      end = addDays(startOfWeek(to), 6);
+      const s = parseDateStr(from), e = parseDateStr(to);
+      label = `${s.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${e.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+      isCurrent = ui.calendarDate === ui.today;
     }
 
     const byDate = {};
@@ -804,16 +819,16 @@
     const cells = [];
     for (let d = start; d <= end; d = addDays(d, 1)) {
       const date = parseDateStr(d);
-      const inMonth = range === 'week' || date.getMonth() === a.getMonth();
+      const inWindow = range === 'week' || (d >= from && d <= to);
       const items = (byDate[d] || []).map(t => calItemHtml(t, d, false)).concat((planned[d] || []).map(t => calItemHtml(t, d, true)));
       const shown = items.length > maxItems ? items.slice(0, maxItems - 1) : items;
       const more = items.length - shown.length;
-      const cls = ['cal-day', inMonth ? '' : 'outside', d === ui.today ? 'today' : '', d < ui.today ? 'past' : ''].join(' ');
+      const cls = ['cal-day', inWindow ? '' : 'outside', d === ui.today ? 'today' : '', d < ui.today ? 'past' : ''].join(' ');
       const long = date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
       cells.push(`
         <div class="${cls}" data-date="${d}" role="gridcell" aria-label="${escapeHtml(long)}">
           <div class="cal-day-head">
-            <button type="button" class="cal-num" data-cal-day="${d}" title="Show this week">${date.getDate()}${range === 'week' || date.getDate() === 1 ? `<span class="cal-month">${escapeHtml(date.toLocaleDateString(undefined, { month: 'short' }))}</span>` : ''}</button>
+            <button type="button" class="cal-num" data-cal-day="${d}" title="Show this week">${date.getDate()}${range === 'week' || d === start || date.getDate() === 1 ? `<span class="cal-month">${escapeHtml(date.toLocaleDateString(undefined, { month: 'short' }))}</span>` : ''}</button>
             <button type="button" class="icon-btn sm cal-add" data-cal-add="${d}" title="New task due ${escapeHtml(long)}" aria-label="New task due ${escapeHtml(long)}">${icon('plus', 14)}</button>
           </div>
           <div class="cal-items">${shown.join('')}${more ? `<button type="button" class="cal-more" data-cal-day="${d}">+${more} more</button>` : ''}</div>
@@ -822,12 +837,12 @@
     const head = [1, 2, 3, 4, 5, 6, 0].map(d => `<div class="cal-weekday" role="columnheader">${WEEKDAY_SHORT[d]}</div>`).join('');
     el.calendarPanel.innerHTML = `
       <div class="cal-nav">
-        <button type="button" class="icon-btn" data-cal="-1" aria-label="Previous ${range}">${icon('chevron-left', 18)}</button>
-        <button type="button" class="icon-btn" data-cal="1" aria-label="Next ${range}">${icon('chevron-right', 18)}</button>
+        <button type="button" class="icon-btn" data-cal="-1" aria-label="${range === 'week' ? 'Previous week' : 'Back 31 days'}">${icon('chevron-left', 18)}</button>
+        <button type="button" class="icon-btn" data-cal="1" aria-label="${range === 'week' ? 'Next week' : 'Forward 31 days'}">${icon('chevron-right', 18)}</button>
         <h3 class="cal-label">${escapeHtml(label)}</h3>
         <button type="button" class="btn btn-ghost" data-cal="today" ${isCurrent ? 'hidden' : ''}>Today</button>
         <div class="range-switch" role="group" aria-label="Range">
-          <button type="button" class="${range === 'month' ? 'active' : ''}" data-cal-range="month" aria-pressed="${range === 'month'}">Month</button>
+          <button type="button" class="${range === 'month' ? 'active' : ''}" data-cal-range="month" aria-pressed="${range === 'month'}">31 days</button>
           <button type="button" class="${range === 'week' ? 'active' : ''}" data-cal-range="week" aria-pressed="${range === 'week'}">Week</button>
         </div>
       </div>
@@ -849,7 +864,7 @@
       const v = nav.dataset.cal;
       if (v === 'today') ui.calendarDate = ui.today;
       else if (data.settings.calendarRange === 'week') ui.calendarDate = addDays(ui.calendarDate, 7 * +v);
-      else ui.calendarDate = addMonthsClamped(ui.calendarDate.slice(0, 8) + '01', +v);
+      else ui.calendarDate = addDays(ui.calendarDate, 31 * +v);
       renderCalendar();
       return;
     }
@@ -893,18 +908,18 @@
 
     if (data.tasks.length === 0) {
       html = `<div class="empty-icon">🗒️</div><h3>No tasks yet</h3>
-        <p>Add your first task above, or load a few sample tasks to see how everything looks.</p>
+        <p>Click <strong>New task</strong> (or press <kbd>N</kbd>) to add your first one, or load a few sample tasks to see how everything looks.</p>
         <button type="button" class="btn btn-ghost" data-action="load-sample">Load sample tasks</button>`;
     } else if (ui.search.trim()) {
       html = `<h3>No matches</h3><p>Nothing in this view matches “${escapeHtml(ui.search.trim())}”.</p>
         <button type="button" class="btn btn-ghost" data-action="clear-search">Clear search</button>`;
     } else {
       const messages = {
-        all:       ['All clear', 'No active tasks. Enjoy the quiet, or add something above.'],
+        all:       ['All clear', 'No active tasks. Enjoy the quiet, or add something with New task.'],
         today:     ['Nothing due today', 'No tasks are due or overdue today.'],
         upcoming:  ['Nothing scheduled', 'No tasks have a due date in the future.'],
         overdue:   ['Nothing overdue 🎉', 'You are all caught up.'],
-        completed: ['Nothing completed yet', 'Tasks you tick off will show up here.'],
+        completed: ['Nothing completed yet', `Tasks you tick off show up here for ${COMPLETED_KEEP_DAYS} days, then they are deleted.`],
       };
       const m = messages[s.view];
       html = `<h3>${m[0]}</h3><p>${m[1]}</p>`;
@@ -1892,8 +1907,48 @@
     renderSwatches(el.blockColors, b ? b.color : (d.color || CATEGORY_COLORS[(data.blocks.length + 2) % CATEGORY_COLORS.length]));
     el.blockNotes.value = b ? b.notes : '';
     fillRemindSelect(b);
-    el.blockDialog.showModal();
+    if (!el.blockDialog.open) {
+      // On a wide screen the editor is a side drawer so the whole day stays in view; otherwise a normal modal
+      const drawer = window.matchMedia('(min-width: 1000px)').matches;
+      el.blockDialog.classList.toggle('drawer', drawer);
+      document.body.classList.toggle('block-drawer-open', drawer);
+      if (drawer) el.blockDialog.show(); else el.blockDialog.showModal();
+    }
+    previewBlock();
     el.blockTitle.focus();
+  }
+
+  /** Draw the block being edited onto the day's timeline as a dashed "ghost" (and fade its old segment). */
+  function previewBlock() {
+    clearBlockPreview();
+    if (!el.blockDialog.open) return;
+    const bar = el.schedulePanel.querySelector('.timeline-bar');
+    if (!bar || !isHm(el.blockStart.value) || !isHm(el.blockEnd.value)) return;
+    const s = hmToMin(el.blockStart.value), e = hmToMin(el.blockEnd.value);
+    if (e <= s) return;
+    const onDay = el.blockRepeat.checked
+      ? Array.from(el.blockDaysWrap.querySelectorAll('input:checked')).some(i => +i.value === weekdayOf(ui.scheduleDate))
+      : el.blockDate.value === ui.scheduleDate;
+    if (!onDay) return;
+    const choice = getRadio(el.blockForm, 'color');
+    const custom = el.blockColors.querySelector('input[type="color"]');
+    const ghost = document.createElement('span');
+    ghost.className = 'seg ghost';
+    ghost.style.left = (s / 1440 * 100).toFixed(3) + '%';
+    ghost.style.width = ((e - s) / 1440 * 100).toFixed(3) + '%';
+    ghost.style.setProperty('--cat', choice === 'custom' && custom ? custom.value : (choice || 'var(--accent)'));
+    ghost.title = `${el.blockTitle.value.trim() || 'New block'} · ${fmtTime(s)} – ${fmtTime(e)}`;
+    ghost.textContent = el.blockTitle.value.trim() || 'New block';
+    bar.appendChild(ghost);
+    if (ui.editingBlockId) {
+      const own = bar.querySelector(`.seg[data-id="${ui.editingBlockId}"]`);
+      if (own) own.classList.add('editing');
+    }
+  }
+
+  function clearBlockPreview() {
+    el.schedulePanel.querySelectorAll('.seg.ghost').forEach(n => n.remove());
+    el.schedulePanel.querySelectorAll('.seg.editing').forEach(n => n.classList.remove('editing'));
   }
 
   function renderDayChips(container, selectedDays) {
@@ -2021,6 +2076,7 @@
       ${list}
       ${planSectionHtml(sel)}
       <p class="hint schedule-foot">Blocks happen once on a date, or repeat weekly on the days you choose. Linking a task to a block does not complete it — tick it off in Tasks when it is really done.</p>`;
+    if (el.blockDialog.open) previewBlock();
   }
 
   function dayTabsHtml(sel) {
@@ -2463,7 +2519,9 @@
         else if (el.blockDialog.open) { e.preventDefault(); submitForm(el.blockForm); }
         else if (el.planDialog.open) { e.preventDefault(); submitForm(el.planForm); }
       }
-      return; // Escape closes dialogs natively
+      // Escape closes modal dialogs natively; the non-modal block drawer needs a hand
+      if (e.key === 'Escape' && el.blockDialog.open && el.blockDialog.classList.contains('drawer')) { e.preventDefault(); el.blockDialog.close('cancel'); }
+      return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -2480,7 +2538,7 @@
 
     switch (e.key) {
       case 'n': case 'N': e.preventDefault(); if (data.settings.mode === 'schedule') openBlockDialog(); else openTaskDialog(); break;
-      case 'a': case 'A': e.preventDefault(); setMode('tasks'); el.quickAddInput.focus(); break;
+      case 'a': case 'A': e.preventDefault(); setMode('tasks'); openTaskDialog(); break;
       case '/':           e.preventDefault(); setMode('tasks'); el.searchInput.focus(); el.searchInput.select(); break;
       case 't': case 'T': e.preventDefault(); setMode('tasks', { focus: true }); break;
       case 's': case 'S': e.preventDefault(); setMode('schedule'); break;
@@ -2591,6 +2649,12 @@
     // Schedule panel, block editor, reminders
     el.schedulePanel.addEventListener('click', onSchedulePanelClick);
     el.blockForm.addEventListener('submit', onBlockFormSubmit);
+    el.blockForm.addEventListener('input', previewBlock);
+    el.blockForm.addEventListener('change', previewBlock);
+    el.blockDialog.addEventListener('close', () => {
+      document.body.classList.remove('block-drawer-open');
+      clearBlockPreview();
+    });
     el.blockRepeat.addEventListener('change', updateRepeatUI);
     el.blockStart.addEventListener('change', () => {
       // Keep the end after the start: default to a one-hour block.

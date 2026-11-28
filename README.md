@@ -23,10 +23,10 @@ There are no dependencies and nothing to install.
 **Tasks**
 - Title, notes, category, priority and due date.
 - **Repeating tasks**: daily, weekly (on the weekdays you pick), monthly or yearly, or every *N* of those. Ticking one off files a completed copy (so the *Completed* view and counter stay honest) and moves the task itself to its next date — never earlier than today, so an overdue repeat doesn't come straight back as overdue. The next date counts from the due date, or from the day you complete it (handy for "every 3 days" chores). Undo from the toast.
-- Quick-add bar with inline syntax: `Pay rent #Home !high @tomorrow every month`.
-- **Calendar layout** (the List / Calendar switch in the toolbar, or `C`): a month or week grid with every task on its due date — overdue ones in red, completed ones struck through when *Show completed* is on — plus a dashed entry for tasks on a day's "To work on" list. Click a task to edit it, a day's empty space (or its +) to add a task due that day, and a day number or "+N more" to zoom into that week. The sidebar views don't apply in the calendar; category switches, the priority filter and search do. Repeating tasks show only their current date.
+- A quick-add bar with inline syntax (`Pay rent #Home !high @tomorrow every month`) exists but is hidden for now — remove the two `hidden` attributes on it in `index.html` to bring it back.
+- **Calendar is the main view** (the List / Calendar switch in the toolbar, or `C`): a **31-day** grid centred on today (today ± 15 days, padded to whole weeks; ‹ › move by 31 days) or a week, with every task on its due date — overdue ones in red, completed ones struck through when *Show completed* is on — plus a dashed entry for tasks on a day's "To work on" list. Click a task to edit it, a day's empty space (or its +) to add a task due that day, and a day number or "+N more" to zoom into that week. The sidebar views don't apply in the calendar; category switches, the priority filter and search do. Repeating tasks show only their current date.
 - Click the flag on a task to cycle its priority; click the title to edit.
-- Complete / un-complete, delete with **Undo**.
+- Complete / un-complete, delete with **Undo**. Completed tasks are **deleted automatically 30 days after completion** (`COMPLETED_KEEP_DAYS` in `js/app.js`) — export a JSON backup if you want a longer record.
 - Search across titles, notes and category names.
 - Sort by due date, priority, newest or title. Completed tasks always sink to the bottom.
 
@@ -47,7 +47,7 @@ There are no dependencies and nothing to install.
 
 **Views**
 - *All tasks*, *Today* (due today + overdue), *Upcoming*, *Overdue*, *Completed*.
-- Stats tiles (Active · Due today · Overdue · Completed) double as shortcuts to the matching view.
+- Stats tiles (Active · Due today · Overdue) double as shortcuts to the matching view.
 - Optional "Show completed" toggle for the All / Today / Upcoming views.
 
 ## Schedule
@@ -55,6 +55,7 @@ There are no dependencies and nothing to install.
 **Time blocks**
 - Each block has a title, start and end time, a colour and optional notes.
 - A block happens **once on a date** (the default — the day you are looking at) or **repeats every week** on the weekdays you pick (e.g. Homework, Mon–Thu 15:00–20:00).
+- On a wide screen the block editor opens as a **side drawer**, so the whole day stays visible while you fill it in, and the block you are editing is drawn on the timeline as a dashed preview that follows the times and colour you pick. On narrow screens it is a normal dialog.
 
 **To work on (day plans)**
 - Under each day's blocks is a **To work on** list: tasks you mean to get to that day without fixing a time. *Add a task* picks an open task or creates a new one. Tasks keep their own due date; the Tasks list shows a "today's plan" tag on them.
@@ -102,7 +103,7 @@ There are no dependencies and nothing to install.
 | `T` / `S` | Switch to Tasks / Schedule |
 | `C` | Toggle the calendar layout of Tasks |
 | `N` | New task (or new block, in Schedule) |
-| `A` | Jump to the quick-add box |
+| `A` | New task (same as `N`) |
 | `/` | Search |
 | `Esc` | Stop a ringing alarm / clear search / close dialogs |
 | `Ctrl`/`⌘` + `Enter` | Save the task, category or block you are editing |
