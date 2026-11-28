@@ -769,8 +769,10 @@
   function calItemHtml(t, date, isPlan) {
     const c = getCategory(t.categoryId);
     const cls = ['cal-item', t.completed ? 'done' : '', !t.completed && !isPlan && date < ui.today ? 'overdue' : '', isPlan ? 'plan' : ''].join(' ');
-    const title = t.title + (c ? ' · ' + c.name : '') + (isPlan ? ' · planned for this day' : '') + (t.completed ? ' · done' : '');
-    return `<button type="button" class="${cls}" style="--cat:${c ? c.color : 'var(--border-strong)'}" data-task-open="${t.id}" title="${escapeHtml(title)}">${escapeHtml(t.title)}</button>`;
+    const n = daysFromToday(date);
+    const left = !t.completed && !isPlan && n > 0 ? `<span class="cal-left">${n}d</span>` : '';
+    const title = t.title + (c ? ' · ' + c.name : '') + (isPlan ? ' · planned for this day' : '') + (t.completed ? ' · done' : '') + (left ? ` · ${n} days left` : '');
+    return `<button type="button" class="${cls}" style="--cat:${c ? c.color : 'var(--border-strong)'}" data-task-open="${t.id}" title="${escapeHtml(title)}"><span class="cal-item-text">${escapeHtml(t.title)}</span>${left}</button>`;
   }
 
   function renderCalendar() {
@@ -820,7 +822,6 @@
         <div class="${cls}" data-date="${d}" role="gridcell" aria-label="${escapeHtml(long)}">
           <div class="cal-day-head">
             <button type="button" class="cal-num" data-cal-day="${d}" title="Show this week">${date.getDate()}${range === 'week' || d === start || date.getDate() === 1 ? `<span class="cal-month">${escapeHtml(date.toLocaleDateString(undefined, { month: 'short' }))}</span>` : ''}</button>
-            ${d > ui.today && inWindow ? `<span class="cal-rel" title="${daysFromToday(d)} days from today">${daysFromToday(d)}d</span>` : ''}
             <button type="button" class="icon-btn sm cal-add" data-cal-add="${d}" title="New task due ${escapeHtml(long)}" aria-label="New task due ${escapeHtml(long)}">${icon('plus', 14)}</button>
           </div>
           <div class="cal-items">${shown.join('')}${more ? `<button type="button" class="cal-more" data-cal-day="${d}">+${more} more</button>` : ''}</div>
