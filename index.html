@@ -310,18 +310,10 @@
         </label>
       </div>
 
-      <fieldset class="field">
-        <legend>When</legend>
-        <label class="switch">
-          <input type="checkbox" id="blockRepeat" checked>
-          <span class="switch-track"></span>
-          <span>Repeats every week</span>
-        </label>
-        <div class="day-chips" id="blockDaysWrap" role="group" aria-label="Weekdays"></div>
-        <div id="blockDateWrap" hidden>
-          <input id="blockDate" type="date" aria-label="Date">
-        </div>
-      </fieldset>
+      <label class="field">
+        <span>Date</span>
+        <input id="blockDate" type="date" required>
+      </label>
 
       <div class="field-row">
         <label class="field">
@@ -465,7 +457,7 @@
       <p class="dialog-text">Click a task's flag to cycle its priority. Click the title to edit. Deleting can be undone from the toast for a few seconds. A repeating task is never "finished": ticking it off files a completed copy and moves the task to its next date.</p>
 
       <h3 class="dialog-subhead">Schedule</h3>
-      <p class="dialog-text">Each day has a "To work on" list: tasks you mean to get to that day without fixing a time. At the day-review time (sidebar) the app asks which of them got done. Time blocks happen once on a date, or repeat weekly on the days you pick. Link a task to a block to plan when you will work on it — the task is only completed when you tick it off. Reminders fire before a block starts or ends — each block can have its own lead time or be muted — but only while this page is open.</p>
+      <p class="dialog-text">Each day has a "To work on" list: tasks you mean to get to that day without fixing a time. At the day-review time (sidebar) the app asks which of them got done. Time blocks belong to one day. Link a task to a block to plan when you will work on it — the task is only completed when you tick it off. Reminders fire before a block starts or ends — each block can have its own lead time or be muted — but only while this page is open.</p>
 
       <div class="dialog-actions">
         <span class="spacer"></span>

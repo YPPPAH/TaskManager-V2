@@ -54,7 +54,7 @@ There are no dependencies and nothing to install.
 
 **Time blocks**
 - Each block has a title, start and end time, a colour and optional notes.
-- A block happens **once on a date** (the default — the day you are looking at) or **repeats every week** on the weekdays you pick (e.g. Homework, Mon–Thu 15:00–20:00).
+- A block belongs to **one day** (by default the day you are looking at). Blocks don't repeat; plan each day as it comes.
 - On a wide screen the block editor opens as a **side drawer**, so the whole day stays visible while you fill it in, and the block you are editing is drawn on the timeline as a dashed preview that follows the times and colour you pick. On narrow screens it is a normal dialog.
 
 **To work on (day plans)**
@@ -157,8 +157,7 @@ Exports look like this (the same shape is used in `localStorage` under the key `
       "title": "Homework",
       "start": "15:00",
       "end": "20:00",
-      "days": [1, 2, 3, 4],
-      "date": null,
+      "date": "2026-10-15",
       "color": "#8b5cf6",
       "taskId": "t_def456",
       "categoryId": "c_abc123",
@@ -178,7 +177,7 @@ Exports look like this (the same shape is used in `localStorage` under the key `
 - `priority` is one of `low`, `normal`, `high`, `urgent`.
 - `dueDate` is a plain `YYYY-MM-DD` (no time zone surprises); `null` means no date.
 - `repeat` is `null` or `{ every, unit, days, from }`: `unit` is `day`, `week`, `month` or `year`; `every` is 1–99; `days` (weekly only, `0` = Sunday) defaults to the due date's weekday; `from` is `due` or `done`. A repeating task always has a `dueDate` (today is filled in if missing). Completed copies carry `seriesId`, the id of the repeating task they came from.
-- Block `start`/`end` are `HH:MM` (24-hour, end after start, same day). `days` are weekdays with `0` = Sunday … `6` = Saturday; when `date` is set the block happens once on that day and `days` is ignored.
+- Block `start`/`end` are `HH:MM` (24-hour, end after start, same day); `date` is the day it happens. Older exports could have repeating blocks (`days`, `date: null`); on import each becomes a one-off on the next day it would have run.
 - `plans` are the "To work on" entries: one task on one day, `status` is `open`, `done` or `skipped`. Entries for missing tasks are dropped.
 - Block reminders: `notify: false` mutes the block; `remindMinutes` is the block's own lead in minutes (0–1440) and `null` means "use the default from settings".
 - Imports are validated and cleaned: unknown fields are dropped, bad values fall back to defaults, and references to missing categories or tasks are cleared. Hand-edited files are fine.

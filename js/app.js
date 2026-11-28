@@ -188,13 +188,6 @@
     return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r} min`;
   }
   function fmtRange(b) { return `${fmtTime(hmToMin(b.start))}–${fmtTime(hmToMin(b.end))}`; }
-  function fmtDays(days) {
-    if (days.length === 7) return 'Every day';
-    const key = days.join(',');
-    if (key === '1,2,3,4,5') return 'Weekdays';
-    if (key === '0,6') return 'Weekends';
-    return days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => WEEKDAY_SHORT[d]).join(', ');
-  }
   function getBlock(id) { return data.blocks.find(b => b.id === id) || null; }
   function taskIdSet() { return new Set(data.tasks.map(t => t.id)); }
 
@@ -328,11 +321,17 @@
     if (!b || typeof b !== 'object') return null;
     const title = String(b.title == null ? '' : b.title).trim().slice(0, 80);
     if (!title || !isHm(b.start) || !isHm(b.end) || hmToMin(b.end) <= hmToMin(b.start)) return null;
-    const date = isDateStr(b.date) ? b.date : null;
-    let days = Array.isArray(b.days)
-      ? Array.from(new Set(b.days.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))).sort((x, y) => x - y)
-      : ALL_DAYS.slice();
-    if (!days.length) days = ALL_DAYS.slice();
+    let date = isDateStr(b.date) ? b.date : null;
+    if (!date) {
+      // Blocks used to be able to repeat on weekdays (`days`); such a block becomes a one-off on the next day it would have run
+      const days = Array.isArray(b.days) ? b.days.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6) : [];
+      const today = todayStr();
+      date = today;
+      for (let i = 0; days.length && i < 7; i++) {
+        const d = addDays(today, i);
+        if (days.includes(weekdayOf(d))) { date = d; break; }
+      }
+    }
     const created = isoOr(b.createdAt, nowIso());
     const rm = b.remindMinutes == null || b.remindMinutes === '' ? NaN : Number(b.remindMinutes);
     return {
@@ -340,8 +339,7 @@
       title,
       start: b.start,
       end: b.end,
-      days,              // weekdays the block repeats on (ignored when `date` is set)
-      date,              // 'YYYY-MM-DD' for a one-off block, otherwise null
+      date,              // 'YYYY-MM-DD' — a block belongs to exactly one day
       color: isHexColor(b.color) ? b.color.toLowerCase() : CATEGORY_COLORS[(index || 0) % CATEGORY_COLORS.length],
       taskId: typeof b.taskId === 'string' && taskIds.has(b.taskId) ? b.taskId : null,
       categoryId: typeof b.categoryId === 'string' && catIds.has(b.categoryId) ? b.categoryId : null,
@@ -579,9 +577,8 @@
   // ---------- Schedule: derived data ----------
 
   function blocksForDate(dateStr) {
-    const wd = weekdayOf(dateStr);
     return data.blocks
-      .filter(b => (b.date ? b.date === dateStr : b.days.includes(wd)))
+      .filter(b => b.date === dateStr)
       .sort((a, b) => hmToMin(a.start) - hmToMin(b.start) || hmToMin(a.end) - hmToMin(b.end));
   }
 
@@ -624,14 +621,8 @@
     };
   }
 
-  function blocksShareDay(a, b) {
-    if (a.date && b.date) return a.date === b.date;
-    if (a.date) return b.days.includes(weekdayOf(a.date));
-    if (b.date) return a.days.includes(weekdayOf(b.date));
-    return a.days.some(d => b.days.includes(d));
-  }
   function blocksConflict(a, b) {
-    return blocksShareDay(a, b) && hmToMin(a.start) < hmToMin(b.end) && hmToMin(b.start) < hmToMin(a.end);
+    return a.date === b.date && hmToMin(a.start) < hmToMin(b.end) && hmToMin(b.start) < hmToMin(a.end);
   }
 
   // ---------- Rendering ----------
@@ -1814,10 +1805,11 @@
     if (data.blocks.length === 0) {
       const maths = created.find(t => t.title.indexOf('maths') >= 0) || null;
       const sampleBlocks = [
-        { title: 'Deep work', start: '09:00', end: '11:30', days: [1, 2, 3, 4, 5], color: '#3b82f6', categoryId: cat.Work, taskId: created[0] ? created[0].id : null },
-        { title: 'Lunch & a walk', start: '12:30', end: '13:30', days: [1, 2, 3, 4, 5], color: '#22c55e', categoryId: cat.Health },
-        { title: 'Homework', start: '15:00', end: '20:00', days: [1, 2, 3, 4], color: '#8b5cf6', categoryId: cat.Study, taskId: maths ? maths.id : null, notes: 'Phone in the other room.', remindMinutes: 15 },
-        { title: 'Gym', start: '18:00', end: '19:00', days: [5], color: '#ec4899', categoryId: cat.Health, remindMinutes: 30 },
+        { title: 'Deep work', start: '09:00', end: '11:30', date: d(0), color: '#3b82f6', categoryId: cat.Work, taskId: created[0] ? created[0].id : null },
+        { title: 'Lunch & a walk', start: '12:30', end: '13:30', date: d(0), color: '#22c55e', categoryId: cat.Health },
+        { title: 'Homework', start: '15:00', end: '20:00', date: d(0), color: '#8b5cf6', categoryId: cat.Study, taskId: maths ? maths.id : null, notes: 'Phone in the other room.', remindMinutes: 15 },
+        { title: 'Homework', start: '15:00', end: '18:00', date: d(1), color: '#8b5cf6', categoryId: cat.Study, taskId: maths ? maths.id : null },
+        { title: 'Gym', start: '18:00', end: '19:00', date: d(1), color: '#ec4899', categoryId: cat.Health, remindMinutes: 30 },
       ];
       sampleBlocks.forEach((s, i) => {
         const b = normalizeBlock(s, i, taskIdSet(), categoryIdSet());
@@ -1868,14 +1860,7 @@
   }
 
   /** Move the day view to a day the block actually appears on, so a just-saved block is visible. */
-  function revealBlock(b) {
-    if (b.date) { ui.scheduleDate = b.date; return; }
-    if (b.days.includes(weekdayOf(ui.scheduleDate))) return;
-    for (let i = 1; i < 7; i++) {
-      const d = addDays(ui.scheduleDate, i);
-      if (b.days.includes(weekdayOf(d))) { ui.scheduleDate = d; return; }
-    }
-  }
+  function revealBlock(b) { ui.scheduleDate = b.date; }
 
   // ---------- Blocks: editor dialog ----------
 
@@ -1900,10 +1885,7 @@
     const start = b ? b.start : (d.start || suggestedStart());
     el.blockStart.value = start;
     el.blockEnd.value = b ? b.end : (d.end || minToHm(Math.min(hmToMin(start) + 60, 23 * 60 + 59)));
-    el.blockRepeat.checked = b ? !b.date : !!d.days; // new blocks happen once, on the day being viewed
-    el.blockDate.value = b && b.date ? b.date : (d.date || ui.scheduleDate);
-    renderDayChips(el.blockDaysWrap, b ? b.days : (d.days || [weekdayOf(el.blockDate.value)]));
-    updateRepeatUI();
+    el.blockDate.value = b ? b.date : (d.date || ui.scheduleDate);
     fillCategorySelect(el.blockCategory, b ? b.categoryId : (d.categoryId || null));
     fillTaskSelect(b ? b.taskId : (d.taskId || null), el.blockCategory.value || null);
     renderSwatches(el.blockColors, b ? b.color : (d.color || CATEGORY_COLORS[(data.blocks.length + 2) % CATEGORY_COLORS.length]));
@@ -1928,10 +1910,7 @@
     if (!bar || !isHm(el.blockStart.value) || !isHm(el.blockEnd.value)) return;
     const s = hmToMin(el.blockStart.value), e = hmToMin(el.blockEnd.value);
     if (e <= s) return;
-    const onDay = el.blockRepeat.checked
-      ? Array.from(el.blockDaysWrap.querySelectorAll('input:checked')).some(i => +i.value === weekdayOf(ui.scheduleDate))
-      : el.blockDate.value === ui.scheduleDate;
-    if (!onDay) return;
+    if (el.blockDate.value !== ui.scheduleDate) return;
     const choice = getRadio(el.blockForm, 'color');
     const custom = el.blockColors.querySelector('input[type="color"]');
     const ghost = document.createElement('span');
@@ -1957,12 +1936,6 @@
     const order = [1, 2, 3, 4, 5, 6, 0]; // Monday first
     container.innerHTML = order.map(d => `
       <label class="day-chip"><input type="checkbox" name="days" value="${d}" ${selectedDays.includes(d) ? 'checked' : ''}><span>${WEEKDAY_SHORT[d]}</span></label>`).join('');
-  }
-
-  function updateRepeatUI() {
-    const repeats = el.blockRepeat.checked;
-    el.blockDaysWrap.hidden = !repeats;
-    el.blockDateWrap.hidden = repeats;
   }
 
   /** Options: follow the default, off, or one of the preset leads (plus the block's own value if it is not a preset). */
@@ -2000,11 +1973,8 @@
       el.blockEnd.focus();
       return;
     }
-    const repeats = el.blockRepeat.checked;
-    const days = repeats ? Array.from(el.blockDaysWrap.querySelectorAll('input:checked')).map(i => +i.value) : ALL_DAYS;
-    if (repeats && !days.length) { toast('Pick at least one weekday, or switch off “Repeats every week”.', { type: 'error' }); return; }
-    const date = repeats ? null : el.blockDate.value;
-    if (!repeats && !isDateStr(date)) { el.blockDate.reportValidity(); return; }
+    const date = el.blockDate.value;
+    if (!isDateStr(date)) { el.blockDate.reportValidity(); return; }
 
     const choice = getRadio(el.blockForm, 'color');
     const custom = el.blockColors.querySelector('input[type="color"]');
@@ -2013,7 +1983,6 @@
       title,
       start: el.blockStart.value,
       end: el.blockEnd.value,
-      days,
       date,
       taskId: el.blockTask.value || null,
       categoryId: el.blockCategory.value || null,
@@ -2025,8 +1994,7 @@
     const candidate = normalizeBlock(fields, data.blocks.length, taskIdSet(), categoryIdSet());
     const clash = candidate && data.blocks.find(x => x.id !== ui.editingBlockId && blocksConflict(candidate, x));
     if (clash) {
-      const when = clash.date ? formatShortDate(clash.date) : fmtDays(clash.days);
-      toast(`Overlaps with “${truncate(clash.title)}” (${fmtRange(clash)}, ${when}).`, { type: 'error', duration: 6000 });
+      toast(`Overlaps with “${truncate(clash.title)}” (${fmtRange(clash)}).`, { type: 'error', duration: 6000 });
       return;
     }
 
@@ -2077,7 +2045,7 @@
       ${timelineHtml(blocks, isToday ? now : null)}
       ${list}
       ${planSectionHtml(sel)}
-      <p class="hint schedule-foot">Blocks happen once on a date, or repeat weekly on the days you choose. Linking a task to a block does not complete it — tick it off in Tasks when it is really done.</p>`;
+      <p class="hint schedule-foot">Linking a task to a block does not complete it — tick it off in Tasks when it is really done.</p>`;
     if (el.blockDialog.open) previewBlock();
   }
 
@@ -2128,7 +2096,6 @@
     const meta = [
       blockCategoryChip(b),
       `<span>${fmtDuration(e - s)}</span>`,
-      `<span>${icon(b.date ? 'calendar' : 'repeat', 13)}${escapeHtml(b.date ? formatShortDate(b.date) + ' only' : fmtDays(b.days))}</span>`,
       linkedTaskHtml(b),
       reminderTagHtml(b),
       b.notes ? `<span class="notes-preview">${escapeHtml(b.notes)}</span>` : '',
@@ -2656,7 +2623,6 @@
       document.body.classList.remove('block-drawer-open');
       clearBlockPreview();
     });
-    el.blockRepeat.addEventListener('change', updateRepeatUI);
     el.blockStart.addEventListener('change', () => {
       // Keep the end after the start: default to a one-hour block.
       const start = isHm(el.blockStart.value) ? hmToMin(el.blockStart.value) : null;
@@ -2691,7 +2657,10 @@
       if (!t) return;
       const c = getCategory(t.categoryId);
       setMode('schedule');
-      openBlockDialog(null, { taskId: t.id, title: t.title, categoryId: t.categoryId, color: c ? c.color : null });
+      const date = t.dueDate && t.dueDate >= ui.today ? t.dueDate : ui.scheduleDate;
+      ui.scheduleDate = date;
+      renderSchedule();
+      openBlockDialog(null, { taskId: t.id, title: t.title, categoryId: t.categoryId, color: c ? c.color : null, date });
     });
     el.remindEnableBtn.addEventListener('click', () => requestNotificationPermission());
     el.remindLead.addEventListener('change', () => updateSettings({ remindMinutes: +el.remindLead.value }));
