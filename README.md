@@ -67,7 +67,7 @@ There are no dependencies and nothing to install.
 
 **Day view**
 - **Now card**: the current block with a progress bar and "ends in …", what's up next, and the linked task.
-- A week strip to pick a day (dots show that day's blocks), with ‹ › to move between weeks and a *Today* button.
+- ‹ › step a day at a time, a date picker jumps anywhere, and *Today* brings you back.
 - A 24-hour timeline bar with the blocks drawn to scale and a red "now" marker; click a segment to edit.
 - The list of blocks for that day — the current one is highlighted, past ones dimmed.
 

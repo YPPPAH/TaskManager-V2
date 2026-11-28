@@ -2066,31 +2066,18 @@
       </div>
       ${reviewCardHtml()}
       ${nowCardHtml(now)}
-      <div class="week-nav">
-        <button type="button" class="icon-btn" data-week="-1" aria-label="Previous week">${icon('chevron-left', 18)}</button>
-        <div class="day-tabs" role="tablist">${dayTabsHtml(sel)}</div>
-        <button type="button" class="icon-btn" data-week="1" aria-label="Next week">${icon('chevron-right', 18)}</button>
-        <button type="button" class="btn btn-ghost" data-week="today" ${isToday ? 'hidden' : ''}>Today</button>
+      <div class="day-nav">
+        <button type="button" class="icon-btn" data-day="-1" aria-label="Previous day">${icon('chevron-left', 18)}</button>
+        <button type="button" class="icon-btn" data-day="1" aria-label="Next day">${icon('chevron-right', 18)}</button>
+        <h3 class="day-title">${escapeHtml(selLabel)}${isToday ? ' <span class="muted">· today</span>' : ''}</h3>
+        <input type="date" class="day-pick" value="${sel}" aria-label="Jump to a date" title="Jump to a date">
+        <button type="button" class="btn btn-ghost" data-day="today" ${isToday ? 'hidden' : ''}>Today</button>
       </div>
-      <h3 class="day-title">${escapeHtml(selLabel)}${isToday ? ' <span class="muted">· today</span>' : ''}</h3>
       ${timelineHtml(blocks, isToday ? now : null)}
       ${list}
       ${planSectionHtml(sel)}
       <p class="hint schedule-foot">Blocks happen once on a date, or repeat weekly on the days you choose. Linking a task to a block does not complete it — tick it off in Tasks when it is really done.</p>`;
     if (el.blockDialog.open) previewBlock();
-  }
-
-  function dayTabsHtml(sel) {
-    const monday = startOfWeek(sel);
-    return ALL_DAYS.map(i => {
-      const d = addDays(monday, i);
-      const date = parseDateStr(d);
-      const dots = blocksForDate(d).slice(0, 4).map(b => `<span class="day-dot" style="--cat:${b.color}"></span>`).join('');
-      const cls = ['day-tab', d === sel ? 'active' : '', d === ui.today ? 'today' : ''].join(' ');
-      return `<button type="button" class="${cls}" role="tab" aria-selected="${d === sel}" data-date="${d}" title="${escapeHtml(date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}">
-        <span class="day-name">${WEEKDAY_SHORT[weekdayOf(d)]}</span><span class="day-num">${date.getDate()}</span><span class="day-dots">${dots}</span>
-      </button>`;
-    }).join('');
   }
 
   function timelineHtml(blocks, now) {
@@ -2223,12 +2210,17 @@
       }
       return;
     }
-    const dayBtn = e.target.closest('[data-date]');
-    if (dayBtn) { ui.scheduleDate = dayBtn.dataset.date; renderSchedule(); return; }
-    const weekBtn = e.target.closest('[data-week]');
-    if (weekBtn) {
-      const w = weekBtn.dataset.week;
-      ui.scheduleDate = w === 'today' ? ui.today : addDays(ui.scheduleDate, 7 * (+w));
+    const dayBtn = e.target.closest('[data-day]');
+    if (dayBtn) {
+      const d = dayBtn.dataset.day;
+      ui.scheduleDate = d === 'today' ? ui.today : addDays(ui.scheduleDate, +d);
+      renderSchedule();
+    }
+  }
+
+  function onSchedulePanelChange(e) {
+    if (e.target.classList.contains('day-pick') && isDateStr(e.target.value)) {
+      ui.scheduleDate = e.target.value;
       renderSchedule();
     }
   }
@@ -2649,6 +2641,7 @@
 
     // Schedule panel, block editor, reminders
     el.schedulePanel.addEventListener('click', onSchedulePanelClick);
+    el.schedulePanel.addEventListener('change', onSchedulePanelChange);
     el.blockForm.addEventListener('submit', onBlockFormSubmit);
     el.blockForm.addEventListener('input', previewBlock);
     el.blockForm.addEventListener('change', previewBlock);
