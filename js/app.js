@@ -2031,7 +2031,6 @@
           <h2 class="view-title">Schedule</h2>
           <p class="hint">Plan your day in time blocks. Reminders fire ${leadText} while this page is open; each block can set its own lead.</p>
         </div>
-        <button type="button" class="btn btn-primary" data-block-action="add">${icon('plus', 16)}<span>Add block</span></button>
       </div>
       ${reviewCardHtml()}
       ${nowCardHtml(now)}
