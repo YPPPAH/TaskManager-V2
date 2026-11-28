@@ -774,14 +774,14 @@
         : `${s.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${e.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
       isCurrent = start === startOfWeek(ui.today);
     } else {
-      // 31 days centred on the anchor (today ± 15), padded to whole weeks
-      from = addDays(ui.calendarDate, -15);
-      to = addDays(ui.calendarDate, 15);
-      start = startOfWeek(from);
-      end = addDays(startOfWeek(to), 6);
-      const s = parseDateStr(from), e = parseDateStr(to);
+      // Five weeks starting with the anchor's week — the current week comes first, past weeks are not shown
+      start = startOfWeek(ui.calendarDate);
+      end = addDays(start, 5 * 7 - 1);
+      from = start;
+      to = end;
+      const s = parseDateStr(start), e = parseDateStr(end);
       label = `${s.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${e.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-      isCurrent = ui.calendarDate === ui.today;
+      isCurrent = start === startOfWeek(ui.today);
     }
 
     const byDate = {};
@@ -817,12 +817,12 @@
     const head = [1, 2, 3, 4, 5, 6, 0].map(d => `<div class="cal-weekday" role="columnheader">${WEEKDAY_SHORT[d]}</div>`).join('');
     el.calendarPanel.innerHTML = `
       <div class="cal-nav">
-        <button type="button" class="icon-btn" data-cal="-1" aria-label="${range === 'week' ? 'Previous week' : 'Back 31 days'}">${icon('chevron-left', 18)}</button>
-        <button type="button" class="icon-btn" data-cal="1" aria-label="${range === 'week' ? 'Next week' : 'Forward 31 days'}">${icon('chevron-right', 18)}</button>
+        <button type="button" class="icon-btn" data-cal="-1" aria-label="${range === 'week' ? 'Previous week' : 'Back 5 weeks'}">${icon('chevron-left', 18)}</button>
+        <button type="button" class="icon-btn" data-cal="1" aria-label="${range === 'week' ? 'Next week' : 'Forward 5 weeks'}">${icon('chevron-right', 18)}</button>
         <h3 class="cal-label">${escapeHtml(label)}</h3>
         <button type="button" class="btn btn-ghost" data-cal="today" ${isCurrent ? 'hidden' : ''}>Today</button>
         <div class="range-switch" role="group" aria-label="Range">
-          <button type="button" class="${range === 'month' ? 'active' : ''}" data-cal-range="month" aria-pressed="${range === 'month'}">31 days</button>
+          <button type="button" class="${range === 'month' ? 'active' : ''}" data-cal-range="month" aria-pressed="${range === 'month'}">5 weeks</button>
           <button type="button" class="${range === 'week' ? 'active' : ''}" data-cal-range="week" aria-pressed="${range === 'week'}">Week</button>
         </div>
       </div>
@@ -844,7 +844,7 @@
       const v = nav.dataset.cal;
       if (v === 'today') ui.calendarDate = ui.today;
       else if (data.settings.calendarRange === 'week') ui.calendarDate = addDays(ui.calendarDate, 7 * +v);
-      else ui.calendarDate = addDays(ui.calendarDate, 31 * +v);
+      else ui.calendarDate = addDays(ui.calendarDate, 35 * +v);
       renderCalendar();
       return;
     }
