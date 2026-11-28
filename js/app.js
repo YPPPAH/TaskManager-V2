@@ -2025,7 +2025,6 @@
         <button type="button" class="icon-btn" data-day="-1" aria-label="Previous day">${icon('chevron-left', 18)}</button>
         <button type="button" class="icon-btn" data-day="1" aria-label="Next day">${icon('chevron-right', 18)}</button>
         <h3 class="day-title">${escapeHtml(selLabel)}${isToday ? ' <span class="muted">· today</span>' : ''}</h3>
-        <input type="date" class="day-pick" value="${sel}" aria-label="Jump to a date" title="Jump to a date">
         <button type="button" class="btn btn-ghost" data-day="today" ${isToday ? 'hidden' : ''}>Today</button>
       </div>
       ${timelineHtml(blocks, isToday ? now : null)}
@@ -2177,12 +2176,7 @@
     }
   }
 
-  function onSchedulePanelChange(e) {
-    if (e.target.classList.contains('day-pick') && isDateStr(e.target.value)) {
-      ui.scheduleDate = e.target.value;
-      renderSchedule();
-    }
-  }
+
 
   // ---------- Reminders ----------
   // The page polls every 20 s. When a block start/end (minus the lead time) is reached, it shows a system
@@ -2596,7 +2590,6 @@
 
     // Schedule panel, block editor, reminders
     el.schedulePanel.addEventListener('click', onSchedulePanelClick);
-    el.schedulePanel.addEventListener('change', onSchedulePanelChange);
     el.blockForm.addEventListener('submit', onBlockFormSubmit);
     el.blockForm.addEventListener('input', previewBlock);
     el.blockForm.addEventListener('change', previewBlock);

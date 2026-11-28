@@ -1318,7 +1318,6 @@ body[data-mode="schedule"] .search { display: none; }
 
 .day-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
 .day-nav .day-title { flex: 1 1 auto; margin: 0 4px; }
-.day-pick { width: auto; min-height: 36px; padding: 4px 8px; font-size: 13px; }
 
 .day-title { font-size: 15px; font-weight: 600; margin: 6px 0 10px; }
 .day-title .muted { color: var(--muted); font-weight: 500; }
