@@ -1350,7 +1350,7 @@ body[data-mode="schedule"] .search { display: none; }
   justify-content: center;
   gap: 2px;
   min-width: 3px;
-  padding: 0 8px;
+  padding: 0 clamp(2px, 8cqw, 8px);
   border: 0;
   border-radius: 6px;
   background: var(--cat);
@@ -1365,8 +1365,11 @@ body[data-mode="schedule"] .search { display: none; }
 }
 .seg > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .seg-time { font-size: 11px; font-weight: 500; opacity: 0.9; font-variant-numeric: tabular-nums; }
-.seg.short { padding: 0 4px; }
-.seg.short .seg-time { display: none; }
+/* Each segment is a size container: drop the time, then the title, as it gets narrower (the tooltip keeps both) */
+.seg { container-type: inline-size; }
+@container (max-width: 96px) { .seg-time { display: none; } }
+@container (max-width: 40px) { .seg-title { display: none; } }
+@container (max-width: 64px) { .seg-title { padding: 0; } }
 .seg:hover { opacity: 1; }
 .seg.past { opacity: 0.45; }
 .now-marker {

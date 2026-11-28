@@ -2039,8 +2039,7 @@
     const segs = blocks.map(b => {
       const s = hmToMin(b.start), e = hmToMin(b.end);
       const past = now != null && e <= now;
-      const short = e - s < 50; // too narrow for a second line
-      return `<button type="button" class="seg ${past ? 'past' : ''} ${short ? 'short' : ''}" style="left:${(s / 1440 * 100).toFixed(3)}%;width:${((e - s) / 1440 * 100).toFixed(3)}%;--cat:${b.color}" data-block-action="edit" data-id="${b.id}" title="${escapeHtml(b.title)} · ${escapeHtml(fmtRange(b))}"><span class="seg-title">${escapeHtml(b.title)}</span><span class="seg-time">${escapeHtml(fmtRange(b))}</span></button>`;
+      return `<button type="button" class="seg ${past ? 'past' : ''}" style="left:${(s / 1440 * 100).toFixed(3)}%;width:${((e - s) / 1440 * 100).toFixed(3)}%;--cat:${b.color}" data-block-action="edit" data-id="${b.id}" title="${escapeHtml(b.title)} · ${escapeHtml(fmtRange(b))}"><span class="seg-title">${escapeHtml(b.title)}</span><span class="seg-time">${escapeHtml(fmtRange(b))}</span></button>`;
     }).join('');
     const marker = now != null
       ? `<span class="now-marker ${now > 22 * 60 ? 'right' : ''}" style="left:${(now / 1440 * 100).toFixed(3)}%" title="Now"><span class="now-time">${escapeHtml(fmtTime(now))}</span></span>`
