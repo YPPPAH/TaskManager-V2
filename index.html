@@ -298,7 +298,11 @@
         <input id="blockTitle" type="text" required maxlength="80" autocomplete="off" placeholder="e.g. Homework">
       </label>
 
-      <div class="field-row">
+      <div class="field-row three">
+        <label class="field">
+          <span>Date</span>
+          <input id="blockDate" type="date" required>
+        </label>
         <label class="field">
           <span>Starts</span>
           <input id="blockStart" type="time" required>
@@ -309,38 +313,32 @@
         </label>
       </div>
 
-      <label class="field">
-        <span>Date</span>
-        <input id="blockDate" type="date" required>
-      </label>
-
       <div class="field-row">
-        <label class="field">
+        <label class="field" title="Narrows the task list to this category. While the block runs, switching to Tasks shows only this category.">
           <span>Category <em class="optional">optional</em></span>
           <select id="blockCategory"></select>
         </label>
-        <label class="field">
+        <label class="field" title="What you plan to work on. Linking never completes the task — tick it off in Tasks when it is done.">
           <span>Work on a task <em class="optional">optional</em></span>
           <select id="blockTask"></select>
         </label>
       </div>
-      <p class="hint field-hint">A category narrows the task list to that category, and switching to Tasks while the block is running shows only that category. Linking a task does not complete it — it is just what you plan to work on.</p>
+
+      <div class="field-row">
+        <label class="field" title="Rings this long before the block starts and before it ends (or before the switch into the next block). “Default” follows the Reminders setting in the sidebar.">
+          <span>Reminder</span>
+          <select id="blockRemind"></select>
+        </label>
+        <label class="field">
+          <span>Notes <em class="optional">optional</em></span>
+          <textarea id="blockNotes" rows="1" maxlength="500" placeholder="Anything to remember"></textarea>
+        </label>
+      </div>
 
       <fieldset class="field">
         <legend>Color</legend>
         <div class="swatches" id="blockColors"></div>
       </fieldset>
-
-      <label class="field">
-        <span>Notes <em class="optional">optional</em></span>
-        <textarea id="blockNotes" rows="2" maxlength="500" placeholder="Anything to remember for this block"></textarea>
-      </label>
-
-      <label class="field">
-        <span>Reminder</span>
-        <select id="blockRemind"></select>
-      </label>
-      <p class="hint field-hint">Rings that long before this block starts and before it ends (or before the switch into the next block). “Default” follows the Reminders setting in the sidebar.</p>
 
       <div class="dialog-actions">
         <button type="button" class="btn btn-danger-text" id="blockDeleteBtn" hidden>Delete</button>
