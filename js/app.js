@@ -1928,7 +1928,7 @@
   /** Options: follow the default, off, or one of the preset leads (plus the block's own value if it is not a preset). */
   function fillRemindSelect(b) {
     const value = !b ? '' : (!b.notify ? 'off' : (b.remindMinutes == null ? '' : String(b.remindMinutes)));
-    const opts = [['', `Default (${fmtLead(data.settings.remindMinutes)})`], ['off', 'Off — no reminders for this block']]
+    const opts = [['', `Default (${fmtLead(data.settings.remindMinutes)})`], ['off', 'Off']]
       .concat(REMIND_OPTIONS.map(m => [String(m), fmtLead(m)]));
     if (value !== '' && value !== 'off' && !REMIND_OPTIONS.includes(+value)) opts.push([value, fmtLead(+value)]);
     el.blockRemind.innerHTML = opts.map(o => `<option value="${o[0]}" ${o[0] === value ? 'selected' : ''}>${escapeHtml(o[1])}</option>`).join('');
