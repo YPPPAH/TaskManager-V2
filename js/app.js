@@ -579,7 +579,8 @@
     else if (n === -1) { info.label = 'Yesterday'; info.cls = 'overdue'; }
     else if (n === 0)  { info.label = 'Today'; info.cls = 'today'; }
     else if (n === 1)  { info.label = 'Tomorrow'; info.cls = 'soon'; }
-    else if (n < 7)    { info.label = d.toLocaleDateString(undefined, { weekday: 'long' }); info.cls = 'soon'; }
+    else if (n < 7)    { info.label = `${d.toLocaleDateString(undefined, { weekday: 'long' })} · ${n} days left`; info.cls = 'soon'; }
+    else               { info.label = `${info.label} · ${n} days left`; }
     return info;
   }
 
@@ -819,6 +820,7 @@
         <div class="${cls}" data-date="${d}" role="gridcell" aria-label="${escapeHtml(long)}">
           <div class="cal-day-head">
             <button type="button" class="cal-num" data-cal-day="${d}" title="Show this week">${date.getDate()}${range === 'week' || d === start || date.getDate() === 1 ? `<span class="cal-month">${escapeHtml(date.toLocaleDateString(undefined, { month: 'short' }))}</span>` : ''}</button>
+            ${d > ui.today && inWindow ? `<span class="cal-rel" title="${daysFromToday(d)} days from today">${daysFromToday(d)}d</span>` : ''}
             <button type="button" class="icon-btn sm cal-add" data-cal-add="${d}" title="New task due ${escapeHtml(long)}" aria-label="New task due ${escapeHtml(long)}">${icon('plus', 14)}</button>
           </div>
           <div class="cal-items">${shown.join('')}${more ? `<button type="button" class="cal-more" data-cal-day="${d}">+${more} more</button>` : ''}</div>
