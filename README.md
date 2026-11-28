@@ -54,6 +54,7 @@ There are no dependencies and nothing to install.
 **Time blocks**
 - Each block has a title, start and end time, a colour and optional notes.
 - A block belongs to **one day** (by default the day you are looking at). Blocks don't repeat; plan each day as it comes.
+- Blocks are **deleted automatically 24 hours after they end** (`BLOCK_KEEP_HOURS` in `js/app.js`), so the schedule only ever holds what is current or ahead. The "To work on" entries of past days stay.
 - On a wide screen the block editor opens as a **side drawer**, so the whole day stays visible while you fill it in, and the block you are editing is drawn on the timeline as a dashed preview that follows the times and colour you pick. On narrow screens it is a normal dialog.
 
 **To work on (day plans)**

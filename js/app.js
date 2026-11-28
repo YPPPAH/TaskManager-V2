@@ -11,6 +11,7 @@
   const STORAGE_KEY = 'taskmanager-v2';
   const SCHEMA_VERSION = 3;              // 3: calendar became the default Tasks layout
   const COMPLETED_KEEP_DAYS = 30;        // completed tasks are deleted this long after completion
+  const BLOCK_KEEP_HOURS = 24;           // time blocks are deleted this long after they end
   const UNDO_MS = 6000;
   const ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
 
@@ -259,6 +260,14 @@
     data.plans = data.plans.filter(p => !gone.has(p.taskId));
     data.blocks.forEach(b => { if (b.taskId && gone.has(b.taskId)) b.taskId = null; });
     return true;
+  }
+
+  /** Delete time blocks that ended more than BLOCK_KEEP_HOURS ago. Returns true when something went. */
+  function purgeOldBlocks() {
+    const cutoff = Date.now() - BLOCK_KEEP_HOURS * 3600000;
+    const before = data.blocks.length;
+    data.blocks = data.blocks.filter(b => parseDateStr(b.date).getTime() + hmToMin(b.end) * 60000 >= cutoff);
+    return data.blocks.length !== before;
   }
 
   /** A day plan: "work on task X on day Y" (no time), reviewed at the end of that day. */
@@ -633,7 +642,8 @@
       if (ui.scheduleDate === ui.today) ui.scheduleDate = today;
       ui.today = today;
       ui.purged = true;
-      if (purgeOldCompleted()) save();
+      const purgedTasks = purgeOldCompleted();
+      if (purgeOldBlocks() || purgedTasks) save();
     }
     const counts = computeCounts();
     renderTopbar(counts);
@@ -2332,6 +2342,7 @@
 
   function checkReminders() {
     if (todayStr() !== ui.today) render();
+    if (purgeOldBlocks()) commit(); // blocks vanish 24 h after they end
     const now = nowMinutes();
     for (const ev of scheduleEvents(ui.today)) {
       const fireAt = ev.at - ev.lead;
