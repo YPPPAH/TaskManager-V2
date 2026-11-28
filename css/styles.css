@@ -1055,9 +1055,8 @@ dialog.dialog.drawer .swatch { width: 26px; height: 26px; }
 body.block-drawer-open #schedulePanel { margin-right: 452px; }
 .seg.ghost {
   z-index: 2;
-  background: color-mix(in srgb, var(--cat) 30%, transparent);
+  background: color-mix(in srgb, var(--cat) 22%, var(--surface));
   border: 2px dashed var(--cat);
-  color: var(--text);
   pointer-events: none;
 }
 .seg.editing { opacity: 0.25; }
@@ -1359,27 +1358,27 @@ body[data-mode="schedule"] .search { display: none; }
   gap: 2px;
   min-width: 3px;
   padding: 0 clamp(2px, 8cqw, 8px);
-  border: 0;
+  border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent);
+  border-left: 4px solid var(--cat);
   border-radius: 6px;
-  background: var(--cat);
-  color: #fff;
+  background: color-mix(in srgb, var(--cat) 16%, var(--surface));
+  color: var(--text);
   font-size: 12.5px;
   font-weight: 600;
   text-align: left;
   overflow: hidden;
   white-space: nowrap;
-  opacity: 0.92;
-  transition: opacity 0.15s;
+  transition: background 0.15s, opacity 0.15s;
 }
+.seg:hover { background: color-mix(in srgb, var(--cat) 28%, var(--surface)); }
 .seg > span { display: block; overflow: hidden; text-overflow: ellipsis; }
-.seg-time { font-size: 11px; font-weight: 500; opacity: 0.9; font-variant-numeric: tabular-nums; }
+.seg-time { font-size: 11px; font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; }
 /* Each segment is a size container: drop the time, then the title, as it gets narrower (the tooltip keeps both) */
 .seg { container-type: inline-size; }
 @container (max-width: 96px) { .seg-time { display: none; } }
 @container (max-width: 40px) { .seg-title { display: none; } }
 @container (max-width: 64px) { .seg-title { padding: 0; } }
-.seg:hover { opacity: 1; }
-.seg.past { opacity: 0.45; }
+.seg.past { opacity: 0.5; }
 .now-marker {
   position: absolute;
   top: 0;
