@@ -1364,34 +1364,50 @@ body[data-mode="schedule"] .search { display: none; }
 .day-title { font-size: 15px; font-weight: 600; margin: 6px 0 10px; }
 .day-title .muted { color: var(--muted); font-weight: 500; }
 
-.timeline { margin-bottom: 16px; }
+.timeline { margin-bottom: 18px; }
 .timeline-bar {
   position: relative;
-  height: 40px;
+  height: 84px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-2);
   overflow: hidden;
 }
+.grid-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+.grid-line.major { background: var(--border-strong); }
 .seg {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 6px;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
   min-width: 3px;
-  padding: 0 7px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--cat);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   text-align: left;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   opacity: 0.92;
   transition: opacity 0.15s;
 }
+.seg > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.seg-time { font-size: 11px; font-weight: 500; opacity: 0.9; font-variant-numeric: tabular-nums; }
+.seg.short { padding: 0 4px; }
+.seg.short .seg-time { display: none; }
 .seg:hover { opacity: 1; }
 .seg.past { opacity: 0.45; }
 .now-marker {
@@ -1412,15 +1428,34 @@ body[data-mode="schedule"] .search { display: none; }
   border-radius: 50%;
   background: var(--danger);
 }
-.timeline-ticks { position: relative; height: 16px; margin-top: 3px; }
+.timeline-ticks { position: relative; height: 18px; margin-bottom: 4px; }
+.now-time {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.now-marker.right .now-time { left: auto; right: 4px; }
 .tick {
   position: absolute;
+  bottom: 0;
   transform: translateX(-50%);
   font-size: 11px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.tick.major { color: var(--text-2); font-weight: 600; }
 .tick:first-child { transform: none; }
+.tick.end { left: auto; right: 0; transform: none; }
+@media (max-width: 760px) { .tick.minor { display: none; } }
 
 .block-list {
   list-style: none;

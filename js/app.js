@@ -173,7 +173,8 @@
   function fmtTime(min) {
     return new Date(2000, 0, 1, Math.floor(min / 60), Math.floor(min % 60)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   }
-  function fmtHour(h) { return new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' }); }
+  function fmtHour(h) { return new Date(2000, 0, 1, h % 24).toLocaleTimeString(undefined, { hour: 'numeric' }); }
+  const ALL_HOURS = Array.from({ length: 24 }, (_, i) => i);
   /** "at the switch", "5 min before", "1 hour before" */
   function fmtLead(min) {
     if (!min) return 'at the switch';
@@ -2084,11 +2085,17 @@
     const segs = blocks.map(b => {
       const s = hmToMin(b.start), e = hmToMin(b.end);
       const past = now != null && e <= now;
-      return `<button type="button" class="seg ${past ? 'past' : ''}" style="left:${(s / 1440 * 100).toFixed(3)}%;width:${((e - s) / 1440 * 100).toFixed(3)}%;--cat:${b.color}" data-block-action="edit" data-id="${b.id}" title="${escapeHtml(b.title)} · ${escapeHtml(fmtRange(b))}"><span>${escapeHtml(b.title)}</span></button>`;
+      const short = e - s < 50; // too narrow for a second line
+      return `<button type="button" class="seg ${past ? 'past' : ''} ${short ? 'short' : ''}" style="left:${(s / 1440 * 100).toFixed(3)}%;width:${((e - s) / 1440 * 100).toFixed(3)}%;--cat:${b.color}" data-block-action="edit" data-id="${b.id}" title="${escapeHtml(b.title)} · ${escapeHtml(fmtRange(b))}"><span class="seg-title">${escapeHtml(b.title)}</span><span class="seg-time">${escapeHtml(fmtRange(b))}</span></button>`;
     }).join('');
-    const marker = now != null ? `<span class="now-marker" style="left:${(now / 1440 * 100).toFixed(3)}%" title="Now"></span>` : '';
-    const ticks = [0, 3, 6, 9, 12, 15, 18, 21].map(h => `<span class="tick" style="left:${(h / 24 * 100).toFixed(3)}%">${escapeHtml(fmtHour(h))}</span>`).join('');
-    return `<div class="timeline"><div class="timeline-bar">${segs}${marker}</div><div class="timeline-ticks">${ticks}</div></div>`;
+    const marker = now != null
+      ? `<span class="now-marker ${now > 22 * 60 ? 'right' : ''}" style="left:${(now / 1440 * 100).toFixed(3)}%" title="Now"><span class="now-time">${escapeHtml(fmtTime(now))}</span></span>`
+      : '';
+    // Hour grid inside the bar (stronger every 6 h) and labels every 2 h (every 6 h on small screens)
+    const grid = ALL_HOURS.slice(1).map(h => `<span class="grid-line ${h % 6 === 0 ? 'major' : ''}" style="left:${(h / 24 * 100).toFixed(3)}%"></span>`).join('');
+    const ticks = ALL_HOURS.filter(h => h % 2 === 0).map(h => `<span class="tick ${h % 6 === 0 ? 'major' : 'minor'}" style="left:${(h / 24 * 100).toFixed(3)}%">${escapeHtml(fmtHour(h))}</span>`).join('')
+      + `<span class="tick major end">${escapeHtml(fmtHour(24))}</span>`;
+    return `<div class="timeline"><div class="timeline-ticks">${ticks}</div><div class="timeline-bar">${grid}${segs}${marker}</div></div>`;
   }
 
   function blockCategoryChip(b) {
