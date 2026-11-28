@@ -2040,14 +2040,17 @@
       const past = now != null && e <= now;
       return `<button type="button" class="seg ${past ? 'past' : ''}" style="left:${(s / 1440 * 100).toFixed(3)}%;width:${((e - s) / 1440 * 100).toFixed(3)}%;--cat:${b.color}" data-block-action="edit" data-id="${b.id}" title="${escapeHtml(b.title)} · ${escapeHtml(fmtRange(b))}"><span class="seg-title">${escapeHtml(b.title)}</span><span class="seg-time">${escapeHtml(fmtRange(b))}</span></button>`;
     }).join('');
-    const marker = now != null
-      ? `<span class="now-marker ${now > 22 * 60 ? 'right' : ''}" style="left:${(now / 1440 * 100).toFixed(3)}%" title="Now"><span class="now-time">${escapeHtml(fmtTime(now))}</span></span>`
+    const left = now != null ? (now / 1440 * 100).toFixed(3) + '%' : null;
+    const marker = now != null ? `<span class="now-marker" style="left:${left}" title="Now"></span>` : '';
+    // The clock time sits in the label row above the bar, so it never covers a block's text
+    const nowTick = now != null
+      ? `<span class="now-tick ${now < 60 ? 'at-left' : now > 23 * 60 ? 'at-right' : ''}" style="left:${left}">${escapeHtml(fmtTime(now))}</span>`
       : '';
     // Hour grid inside the bar (stronger every 6 h) and labels every 2 h (every 6 h on small screens)
     const grid = ALL_HOURS.slice(1).map(h => `<span class="grid-line ${h % 6 === 0 ? 'major' : ''}" style="left:${(h / 24 * 100).toFixed(3)}%"></span>`).join('');
     const ticks = ALL_HOURS.filter(h => h % 2 === 0).map(h => `<span class="tick ${h % 6 === 0 ? 'major' : 'minor'}" style="left:${(h / 24 * 100).toFixed(3)}%">${escapeHtml(fmtHour(h))}</span>`).join('')
       + `<span class="tick major end">${escapeHtml(fmtHour(24))}</span>`;
-    return `<div class="timeline"><div class="timeline-ticks">${ticks}</div><div class="timeline-bar">${grid}${segs}${marker}</div></div>`;
+    return `<div class="timeline"><div class="timeline-ticks">${ticks}${nowTick}</div><div class="timeline-bar">${grid}${segs}${marker}</div></div>`;
   }
 
   function blockCategoryChip(b) {
