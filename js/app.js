@@ -752,6 +752,7 @@
 
   function renderList() {
     const calendar = data.settings.layout === 'calendar';
+    document.body.dataset.layout = data.settings.layout;
     el.calendarPanel.hidden = !calendar;
     el.taskList.hidden = calendar;
     if (calendar) {
