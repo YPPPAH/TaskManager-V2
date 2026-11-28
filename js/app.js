@@ -640,7 +640,6 @@
     renderMode();
     renderViews(counts);
     renderCategories(counts);
-    renderStats(counts);
     renderToolbar();
     renderList();
     renderSchedule();
@@ -716,18 +715,6 @@
 
     el.categoryList.innerHTML = rows.join('')
       || '<li class="category-empty">No categories yet. Add one to group tasks and switch them on or off.</li>';
-  }
-
-  function renderStats(counts) {
-    const tiles = [
-      { view: 'all',       label: 'Active',    value: counts.active },
-      { view: 'today',     label: 'Due today', value: counts.today,   cls: counts.today ? 'warn' : '' },
-      { view: 'overdue',   label: 'Overdue',   value: counts.overdue, cls: counts.overdue ? 'alert' : '' },
-    ];
-    el.stats.innerHTML = tiles.map(t => `
-      <button type="button" class="stat ${t.cls || ''} ${data.settings.view === t.view ? 'active' : ''}" data-view="${t.view}" title="Show ${VIEWS[t.view].label.toLowerCase()}">
-        <span class="stat-value">${t.value}</span><span class="stat-label">${t.label}</span>
-      </button>`).join('');
   }
 
   function renderToolbar() {
@@ -2556,10 +2543,6 @@
     el.helpBtn.addEventListener('click', () => el.helpDialog.showModal());
 
     // Main area
-    el.stats.addEventListener('click', e => {
-      const b = e.target.closest('[data-view]');
-      if (b) setView(b.dataset.view);
-    });
     el.sortSelect.addEventListener('change', () => updateSettings({ sort: el.sortSelect.value }));
     el.priorityFilter.addEventListener('change', () => updateSettings({ priorityFilter: el.priorityFilter.value }));
     el.showCompleted.addEventListener('change', () => updateSettings({ showCompleted: el.showCompleted.checked }));

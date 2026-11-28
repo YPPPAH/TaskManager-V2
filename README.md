@@ -41,13 +41,12 @@ There are no dependencies and nothing to install.
 - Filter the list by priority; sort by priority.
 
 **Overdue tracking**
-- An **overdue counter** in the header (red badge) and in the stats row, plus a dedicated *Overdue* view. The browser tab title shows the count too, e.g. `(3) Tasks`.
+- An **overdue counter** in the header (red badge) and next to the *Overdue* view in the sidebar. The browser tab title shows the count too, e.g. `(3) Tasks`.
 - Overdue tasks are marked with a red stripe and "N days overdue"; tasks due today get an amber stripe.
 - The counter rolls over correctly at midnight, even if the tab stays open.
 
 **Views**
 - *All tasks*, *Today* (due today + overdue), *Upcoming*, *Overdue*, *Completed*.
-- Stats tiles (Active · Due today · Overdue) double as shortcuts to the matching view.
 - Optional "Show completed" toggle for the All / Today / Upcoming views.
 
 ## Schedule
